@@ -42,12 +42,12 @@ const cards = [
 
 //The "expected" cards for each scent
 const scents = [
-  { name: "Coffee",   cardId: 0, note: "A slow morning in the kitchen." },
-  { name: "Vanilla",  cardId: 1, note: "Something sweet baking nearby." },
-  { name: "Lavender", cardId: 2, note: "A quiet afternoon in the garden." },
-  { name: "Citrus",   cardId: 3, note: "Sunshine and a glass of lemonade." },
-  { name: "Pine",     cardId: 4, note: "A walk among tall trees." },
-  { name: "Cinnamon", cardId: 5, note: "A table full of family." },
+  { name: "Coffee",   cardId: 0},
+  { name: "Vanilla",  cardId: 1},
+  { name: "Lavender", cardId: 2},
+  { name: "Citrus",   cardId: 3},
+  { name: "Pine",     cardId: 4},
+  { name: "Cinnamon", cardId: 5},
 ];
 
 //Grid layout for cards
