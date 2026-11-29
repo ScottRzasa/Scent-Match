@@ -32,12 +32,12 @@ let picks = [];         //The card index the user picked for each scent
 //Date
 //Placeholder for now, will add images later
 const cards = [
-  { label: "Morning kitchen", col: [244, 196, 140] },
-  { label: "Bakery",          col: [248, 226, 170] },
-  { label: "Garden",          col: [168, 214, 181] },
-  { label: "Sunny porch",     col: [250, 226, 120] },
-  { label: "Forest walk",     col: [140, 204, 166] },
-  { label: "Holiday table",   col: [244, 170, 163] },
+  { label: "Kitchen", col: [244, 196, 140], file: "images/kitchen01.png"},
+  { label: "Firepit",          col: [248, 226, 170], file: "images/fire01.png"},
+  { label: "Garden",          col: [168, 214, 181], file: "images/garden02.png"},
+  { label: "White Chair",     col: [250, 226, 120], file: "images/white_chair01.png"},
+  { label: "Christmas",     col: [140, 204, 166], file: "images/christmas01.png"},
+  { label: "Doctors",   col: [244, 170, 163], file: "images/doctors01.png"},
 ];
 
 //The "expected" cards for each scent
