@@ -42,12 +42,12 @@ const cards = [
 
 //The "expected" cards for each scent
 const scents = [
-  { name: "Coffee",   cardId: 0},
-  { name: "Vanilla",  cardId: 1},
-  { name: "Lavender", cardId: 2},
-  { name: "Citrus",   cardId: 3},
-  { name: "Pine",     cardId: 4},
-  { name: "Cinnamon", cardId: 5},
+  { name: "Smell 1"}, //Coffee
+  { name: "Smell 2"}, //Holiday Fireside
+  { name: "Smell 3"}, //Gardenia Lily
+  { name: "Smell 4"}, //Summer Citrus
+  { name: "Smell 5"}, //Christmas Tree
+  { name: "Smell 6"}, //Doctors
 ];
 
 //Grid layout for cards
@@ -188,20 +188,11 @@ function drawChoose() {
 function drawReveal() {
   let s = scents[currentScent];
   let picked = picks[currentScent];
-  let isExpected = picked === s.cardId;
 
   drawCenteredText(s.name, 70, 30, COLORS.accent);
 
   //Big version of the picked card and glows if it was the expected one
-  drawCard(DESIGN_W / 2 - 110, 110, 220, 220, cards[picked].col, cards[picked].label, isExpected);
-
-  if (isExpected) {
-    drawCenteredText(s.note, 390, 24, COLORS.title);
-    drawCenteredText("That scent and memory go together.", 430, 18, COLORS.muted);
-  } else {
-    drawCenteredText("What a lovely connection.", 390, 24, COLORS.title);
-    drawCenteredText("Scents can bring back different memories for everyone.", 430, 18, COLORS.muted);
-  }
+  drawCard(DESIGN_W / 2 - 110, 110, 220, 220, cards[picked].col, cards[picked].label, false);
 
   drawCenteredText("Click or press SPACE to continue", 540, 18, COLORS.muted);
 }
