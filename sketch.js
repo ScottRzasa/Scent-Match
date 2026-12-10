@@ -1,14 +1,13 @@
 //Scent Match
 //Real scents will be held infront of user and they will pick a card that best represent the memory that scent brings back
 
-//Color palette
 const COLORS = {
-  bg:        [24, 29, 45],      // background
-  title:     [255, 255, 255],   // main text
-  muted:     [214, 220, 232],   // hints and secondary text
-  accent:    [255, 214, 102],   // scent name and highlights
-  cardText:  [20, 20, 20],      // text on cards
-  outline:   [255, 255, 255],   // hover and match glow
+  bg:        [27, 40, 48],
+  title:     [240, 244, 240],
+  muted:     [184, 202, 206],
+  accent:    [226, 196, 140],
+  cardText:  [22, 32, 38],
+  outline:   [214, 236, 230],
 };
 
 //Fills the window with the canvas and scales content to fit
@@ -26,40 +25,46 @@ function updateView() {
 
 //State machine
 let state = "start";
-let currentScent = 0;   //Which scent we are on
-let picks = [];         //The card index the user picked for each scent
+let currentScent = 0;
+let picks = [];
 
-//Date
-//Placeholder for now, will add images later
+
+//If a picture is missing, the card just shows its color block.
 const cards = [
-  { label: "Kitchen", col: [244, 196, 140], file: "images/kitchen01.png"},
-  { label: "Firepit",          col: [248, 226, 170], file: "images/fire01.png"},
-  { label: "Garden",          col: [168, 214, 181], file: "images/garden02.png"},
-  { label: "White Chair",     col: [250, 226, 120], file: "images/white_chair01.png"},
-  { label: "Christmas",     col: [140, 204, 166], file: "images/christmas01.png"},
-  { label: "Doctors",   col: [244, 170, 163], file: "images/doctors01.png"},
+  { label: "Kitchen",     col: [226, 205, 168], file: "images/kitchen01",     pic: null, failed: false },
+  { label: "Firepit",     col: [230, 190, 170], file: "images/fire01",        pic: null, failed: false },
+  { label: "Garden",      col: [168, 198, 178], file: "images/garden02",      pic: null, failed: false },
+  { label: "White Chair", col: [190, 182, 214], file: "images/white_chair01", pic: null, failed: false },
+  { label: "Christmas",   col: [160, 205, 200], file: "images/christmas01",   pic: null, failed: false },
+  { label: "Doctors",     col: [164, 190, 210], file: "images/doctors01",     pic: null, failed: false },
 ];
 
-//The "expected" cards for each scent
+const IMAGE_EXTENSIONS = [".jpg", ".jpeg", ".png", ".webp", ".gif"];
+
+//The scents the helper holds up
 const scents = [
-  { name: "Smell 1"}, //Coffee
-  { name: "Smell 2"}, //Holiday Fireside
-  { name: "Smell 3"}, //Gardenia Lily
-  { name: "Smell 4"}, //Summer Citrus
-  { name: "Smell 5"}, //Christmas Tree
-  { name: "Smell 6"}, //Doctors
+  { name: "Smell 1", real: "Coffee" },
+  { name: "Smell 2", real: "Holiday Fireside" },
+  { name: "Smell 3", real: "Gardenia Lily" },
+  { name: "Smell 4", real: "Summer Citrus" },
+  { name: "Smell 5", real: "Christmas Tree" },
+  { name: "Smell 6", real: "Doctors" },
 ];
+
+const SHOW_CARD_NAMES = false;
 
 //Grid layout for cards
-const CARD_W = 150;
-const CARD_H = 150;
-const GAP = 30;
+const CARD_W = 200;
+const CARD_H = 200;
+const GAP = 24;
 const COLS = 3;
+const GRID_TOP = 105;
 
 function setup() {
   createCanvas(windowWidth, windowHeight);
   textFont("Georgia");
   updateView();
+  loadCardImages();
 }
 
 function windowResized() {
@@ -67,6 +72,28 @@ function windowResized() {
   updateView();
 }
 
+//Loads each card's picture
+function loadCardImages() {
+  for (let c of cards) {
+    tryLoadImage(c, 0);
+  }
+}
+
+//Tries the card's file with each extension in turn until one loads.
+function tryLoadImage(c, n) {
+  if (n >= IMAGE_EXTENSIONS.length) {
+    c.failed = true;
+    console.warn("Scent Match: no picture found for " + c.label + " (looked for " + c.file + ".jpg / .png / ...)");
+    return;
+  }
+  loadImage(
+    c.file + IMAGE_EXTENSIONS[n],
+    (img) => { c.pic = img; },
+    () => { tryLoadImage(c, n + 1); }
+  );
+}
+
+//Main loop for program
 function draw() {
   background(COLORS.bg);
 
@@ -89,9 +116,63 @@ function draw() {
   pop();
 }
 
-//Custome function to draw a card with a label and optional highlight
-function drawCard(x, y, w, h, col, label, highlight) {
+//Custom function to draw a card with a label, highlight, and picture
+function drawCard(x, y, w, h, col, label, highlight, pic) {
   push();
+
+  if (!SHOW_CARD_NAMES) {
+    label = "";
+  }
+
+  if (pic) {
+    //Picture card
+    let band = constrain(h * 0.2, 28, 56);
+    let ctx = drawingContext;
+    ctx.save();
+    ctx.beginPath();
+    if (ctx.roundRect) {
+      ctx.roundRect(x, y, w, h, 12);
+    } else {
+      ctx.rect(x, y, w, h);
+    }
+    ctx.clip();
+
+    let s = max(w / pic.width, h / pic.height);
+    let sw = w / s;
+    let sh = h / s;
+    image(pic, x, y, w, h, (pic.width - sw) / 2, (pic.height - sh) / 2, sw, sh);
+
+    if (label !== "") {
+      ctx.fillStyle = "rgba(" + COLORS.bg[0] + "," + COLORS.bg[1] + "," + COLORS.bg[2] + ",0.86)";
+      ctx.fillRect(x, y + h - band, w, band);
+    }
+    ctx.restore();
+
+    if (label !== "") {
+      noStroke();
+      fill(COLORS.title);
+      textAlign(CENTER, CENTER);
+      textSize(constrain(w * 0.09, 13, 26));
+      text(label, x + 6, y + h - band, w - 12, band);
+    }
+
+    noFill();
+  } else {
+    //Color block card to use while picture loads or if picture is missing
+    noStroke();
+    fill(col);
+    rect(x, y, w, h, 12);
+
+    if (label !== "") {
+      fill(COLORS.cardText);
+      textAlign(CENTER, CENTER);
+      textSize(constrain(w * 0.11, 11, 26));
+      text(label, x + 8, y + 8, w - 16, h - 16);
+    }
+    noFill();
+  }
+
+  //Outline on top of either kind of card
   if (highlight) {
     stroke(COLORS.outline);
     strokeWeight(6);
@@ -99,14 +180,7 @@ function drawCard(x, y, w, h, col, label, highlight) {
     stroke(255, 255, 255, 90);
     strokeWeight(1.5);
   }
-  fill(col);
   rect(x, y, w, h, 12);
-
-  noStroke();
-  fill(COLORS.cardText);
-  textAlign(CENTER, CENTER);
-  textSize(constrain(w * 0.11, 11, 22));
-  text(label, x + 8, y + 8, w - 16, h - 16);
   pop();
 }
 
@@ -125,12 +199,11 @@ function drawCenteredText(str, y, size, col) {
 function cardPosition(i) {
   let gridW = COLS * CARD_W + (COLS - 1) * GAP;
   let startX = (DESIGN_W - gridW) / 2;
-  let startY = 170;
   let col = i % COLS;
   let row = floor(i / COLS);
   return {
     x: startX + col * (CARD_W + GAP),
-    y: startY + row * (CARD_H + GAP),
+    y: GRID_TOP + row * (CARD_H + GAP),
   };
 }
 
@@ -154,15 +227,18 @@ function hoveredCard() {
 
 //Screens
 function drawStart() {
-  drawCenteredText("Scent Match", 190, 56, COLORS.title);
-  drawCenteredText("Smell a scent. Pick the memory it brings back.", 250, 20, COLORS.muted);
+  drawCenteredText("Scent Match", 245, 56, COLORS.title);
+  drawCenteredText("Smell a scent. Pick the memory it brings back.", 310, 20, COLORS.muted);
+  drawCenteredText("Click to begin", 400, 22, COLORS.title);
 
-  //Three small decorative cards
-  drawCard(250, 310, 90, 90, cards[0].col, "", false);
-  drawCard(355, 310, 90, 90, cards[2].col, "", false);
-  drawCard(460, 310, 90, 90, cards[5].col, "", false);
+  //Only shows if a picture could not be found
+  let missing = cards.filter((c) => c.failed).map((c) => c.file);
+  if (missing.length > 0) {
+    drawCenteredText("Couldn't find: " + missing.join(", ") + "  (.jpg or .png)", 560, 13, COLORS.accent);
+  }
 
-  drawCenteredText("Click to begin", 480, 22, COLORS.title);
+  //Researcher hint
+  drawCenteredText("Researcher: press E to export results to Excel (" + resultsLog.length + " saved)", 584, 12, COLORS.muted);
 }
 
 function drawPrompt() {
@@ -175,13 +251,15 @@ function drawPrompt() {
 }
 
 function drawChoose() {
-  drawCenteredText("Which memory fits this scent?", 80, 30, COLORS.title);
-  drawCenteredText("There are no wrong answers.", 120, 18, COLORS.muted);
+  drawCenteredText("Which memory fits this scent?", 38, 30, COLORS.title);
+  drawCenteredText("There are no wrong answers.", 74, 18, COLORS.muted);
 
   let hover = hoveredCard();
   for (let i = 0; i < cards.length; i++) {
     let p = cardPosition(i);
-    drawCard(p.x, p.y, CARD_W, CARD_H, cards[i].col, cards[i].label, i === hover);
+
+    let label = cards[i].pic ? "" : cards[i].label;
+    drawCard(p.x, p.y, CARD_W, CARD_H, cards[i].col, label, i === hover, cards[i].pic);
   }
 }
 
@@ -189,31 +267,33 @@ function drawReveal() {
   let s = scents[currentScent];
   let picked = picks[currentScent];
 
-  drawCenteredText(s.name, 70, 30, COLORS.accent);
+  drawCenteredText(s.name, 60, 30, COLORS.accent);
 
-  //Big version of the picked card and glows if it was the expected one
-  drawCard(DESIGN_W / 2 - 110, 110, 220, 220, cards[picked].col, cards[picked].label, false);
+  //Big version of the picked card
+  drawCard(DESIGN_W / 2 - 190, 100, 380, 380, cards[picked].col, cards[picked].label, false, cards[picked].pic);
 
   drawCenteredText("Click or press SPACE to continue", 540, 18, COLORS.muted);
 }
 
 function drawSummary() {
-  drawCenteredText("Your memories", 100, 40, COLORS.title);
+  drawCenteredText("Your memories", 60, 36, COLORS.title);
 
-  //One small card per scent
-  let w = 100;
-  let gap = 20;
-  let startX = (DESIGN_W - (scents.length * w + (scents.length - 1) * gap)) / 2;
+  //One card per scent in a 3 x 2 grid
+  let w = 150;
+  let gapX = 40;
+  let gapY = 50;
+  let startX = (DESIGN_W - (3 * w + 2 * gapX)) / 2;
   for (let i = 0; i < scents.length; i++) {
-    let x = startX + i * (w + gap);
-    drawCard(x, 230, w, w, cards[picks[i]].col, cards[picks[i]].label, false);
-    drawCenteredTextAt(scents[i].name, x + w / 2, 360, 16, COLORS.muted);
+    let x = startX + (i % 3) * (w + gapX);
+    let y = 110 + floor(i / 3) * (w + gapY);
+    let c = cards[picks[i]];
+    drawCard(x, y, w, w, c.col, c.label, false, c.pic);
+    drawCenteredTextAt(scents[i].name, x + w / 2, y + w + 20, 18, COLORS.muted);
   }
 
-  drawCenteredText("Click to start over", 500, 20, COLORS.title);
+  drawCenteredText("Click to start over", 550, 20, COLORS.title);
 }
 
-//Same idea as drawCenteredText, but centered on a given x (for labels under cards).
 function drawCenteredTextAt(str, x, y, size, col) {
   push();
   noStroke();
@@ -227,11 +307,13 @@ function drawCenteredTextAt(str, x, y, size, col) {
 //Input
 function mousePressed() {
   if (state === "start") {
+    participantId = newParticipantId();
     state = "prompt";
   } else if (state === "choose") {
     let i = hoveredCard();
     if (i !== -1) {
       picks[currentScent] = i;
+      recordChoice(currentScent, i);
       state = "reveal";
     }
   } else if (state === "reveal") {
@@ -244,11 +326,17 @@ function mousePressed() {
 function keyPressed() {
   if (key === " ") {
     if (state === "prompt") {
+      chooseStartedAt = millis();
       state = "choose";
     } else if (state === "reveal") {
       nextScent();
     }
     return false; //stops the page from scrolling on SPACE
+  }
+
+  //Researcher shortcut: E exports the saved results
+  if ((key === "e" || key === "E") && (state === "start" || state === "summary")) {
+    exportResults();
   }
 }
 
@@ -266,4 +354,80 @@ function restart() {
   currentScent = 0;
   picks = [];
   state = "start";
+}
+
+//Results log
+const LOG_KEY = "scentMatchResults";
+let resultsLog = loadLog();
+let participantId = "";       //ID for the current run
+let chooseStartedAt = 0;
+
+function loadLog() {
+  try {
+    let saved = localStorage.getItem(LOG_KEY);
+    return saved ? JSON.parse(saved) : [];
+  } catch (e) {
+    return [];
+  }
+}
+
+function saveLog() {
+  try {
+    localStorage.setItem(LOG_KEY, JSON.stringify(resultsLog));
+  } catch (e) {
+    console.warn("Scent Match: could not save results in this browser, export before closing the page.");
+  }
+}
+
+//Participant ID. Adding one higher than the highest one already saved
+function newParticipantId() {
+  let highest = 0;
+  for (let r of resultsLog) {
+    let n = parseInt(String(r.Participant).slice(1), 10);
+    if (n > highest) {
+      highest = n;
+    }
+  }
+  return "P" + String(highest + 1).padStart(3, "0");
+}
+
+//Columns for the results file
+function recordChoice(scentIndex, cardIndex) {
+  resultsLog.push({
+    Participant: ParticipantId,
+    Scent_Number: scentIndex + 1,
+    Scent_Shown: scents[scentIndex].name,
+    Real_Scent: scents[scentIndex].real,
+    Card_Chosen: cards[cardIndex].label,
+    Card_File: cards[cardIndex].file,
+    Seconds_to_Choose: Math.round((millis() - chooseStartedAt) / 100) / 10,
+  });
+  saveLog();
+}
+
+//Denies the user to download results without any data saved
+function exportResults() {
+  if (resultsLog.length === 0) {
+    alert("No results saved yet.");
+    return;
+  }
+
+//Downloads the results as an spreedsheet
+  if (typeof XLSX !== "undefined") {
+    let sheet = XLSX.utils.json_to_sheet(resultsLog);
+    sheet["!cols"] = [
+      { wch: 12 }, { wch: 13 }, { wch: 12 },
+      { wch: 18 }, { wch: 16 }, { wch: 24 }, { wch: 18 },
+    ];
+    let book = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(book, sheet, "Results");
+    XLSX.writeFile(book, "Scent Match Results" + ".xlsx");
+  } else {
+    let headers = Object.keys(resultsLog[0]);
+    let lines = [headers.join(",")];
+    for (let r of resultsLog) {
+      lines.push(headers.map((h) => '"' + String(r[h]).replace(/"/g, '""') + '"').join(","));
+    }
+    saveStrings(lines, "Scent Match Results" , "csv");
+  }
 }
