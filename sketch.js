@@ -383,7 +383,7 @@ function saveLog() {
 function newParticipantId() {
   let highest = 0;
   for (let r of resultsLog) {
-    let n = parseInt(String(r.Participant).slice(1), 10);
+    let n = parseInt(String(r.participant).slice(1), 10);
     if (n > highest) {
       highest = n;
     }
@@ -394,7 +394,7 @@ function newParticipantId() {
 //Columns for the results file
 function recordChoice(scentIndex, cardIndex) {
   resultsLog.push({
-    Participant: ParticipantId,
+    participant: participantId,
     Scent_Number: scentIndex + 1,
     Scent_Shown: scents[scentIndex].name,
     Real_Scent: scents[scentIndex].real,
